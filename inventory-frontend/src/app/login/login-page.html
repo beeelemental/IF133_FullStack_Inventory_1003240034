@@ -1,0 +1,53 @@
+<main class="login-shell">
+  <section class="login-card" aria-labelledby="login-heading">
+    <header class="login-header">
+      <div class="brand-mark" aria-hidden="true">I</div>
+      <p class="eyebrow">INVENTORY MANAGEMENT</p>
+      <h1 id="login-heading">Masuk ke akun</h1>
+      <p class="login-description">Masuk untuk mengelola produk dan stok inventaris.</p>
+    </header>
+
+    <form [formGroup]="loginForm" (ngSubmit)="submit()" novalidate>
+      <div class="form-field">
+        <label for="username">Username</label>
+        <input
+          id="username"
+          type="text"
+          formControlName="username"
+          autocomplete="username"
+          [attr.aria-invalid]="loginForm.controls.username.invalid && loginForm.controls.username.touched"
+        />
+        @if (loginForm.controls.username.invalid && loginForm.controls.username.touched) {
+          <p class="field-error" id="username-error">Username wajib diisi.</p>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          [attr.aria-invalid]="loginForm.controls.password.invalid && loginForm.controls.password.touched"
+        />
+        @if (loginForm.controls.password.invalid && loginForm.controls.password.touched) {
+          <p class="field-error" id="password-error">Password wajib diisi.</p>
+        }
+      </div>
+
+      @if (errorMessage(); as message) {
+        <p class="login-error" role="alert">{{ message }}</p>
+      }
+
+      <button class="login-button" type="submit" [disabled]="isLoading() || loginForm.invalid">
+        @if (isLoading()) {
+          <span class="button-spinner" aria-hidden="true"></span>
+          Memeriksa...
+        } @else {
+          Login
+        }
+      </button>
+    </form>
+  </section>
+</main>

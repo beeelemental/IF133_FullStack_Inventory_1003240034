@@ -1,0 +1,345 @@
+<main class="page-shell">
+  <header class="page-header">
+    <div class="page-identity">
+      <div class="brand-mark" aria-hidden="true">I</div>
+      <div>
+        <p class="eyebrow">INVENTORY MANAGEMENT</p>
+        <h1>Daftar Produk</h1>
+        <p class="page-description">Pantau produk dan ketersediaan stok Anda.</p>
+      </div>
+    </div>
+    <button class="logout-button" type="button" (click)="logout()">Logout</button>
+  </header>
+
+  @if (saveSuccess(); as message) {
+    <div class="success-message" role="status" aria-live="polite">
+      <span class="success-icon" aria-hidden="true">&#10003;</span>
+      {{ message }}
+    </div>
+  }
+
+  @if (deleteTarget(); as product) {
+    <div class="dialog-backdrop" aria-hidden="true"></div>
+    <dialog
+      class="confirm-dialog"
+      open
+      aria-modal="true"
+      aria-labelledby="delete-heading"
+      (keydown.escape)="closeDeleteDialog()"
+    >
+      <div class="delete-icon" aria-hidden="true">!</div>
+      <h2 id="delete-heading">Hapus Produk?</h2>
+      <p class="confirm-description">Produk berikut akan dihapus dari inventaris:</p>
+      <dl class="delete-product-details">
+        <div>
+          <dt>Nama</dt>
+          <dd>{{ product.name }}</dd>
+        </div>
+        <div>
+          <dt>Kode</dt>
+          <dd>{{ product.code }}</dd>
+        </div>
+      </dl>
+      @if (deleteError(); as error) {
+        <p class="form-error" role="alert">{{ error }}</p>
+      }
+      <div class="form-actions">
+        <button
+          class="cancel-button"
+          type="button"
+          [disabled]="isDeleting()"
+          autofocus
+          (click)="closeDeleteDialog()"
+        >
+          Batal
+        </button>
+        <button
+          class="delete-button"
+          type="button"
+          [disabled]="isDeleting()"
+          (click)="confirmDelete()"
+        >
+          @if (isDeleting()) {
+            <span class="button-spinner" aria-hidden="true"></span>
+            Menghapus...
+          } @else {
+            Hapus
+          }
+        </button>
+      </div>
+    </dialog>
+  }
+
+  @if (formMode() !== null) {
+    <section class="create-panel" aria-labelledby="create-heading">
+      <div class="create-panel-header">
+        <div>
+          @if (formMode() === 'edit') {
+            <p class="eyebrow">UBAH DATA</p>
+            <h2 id="create-heading">Edit Produk</h2>
+          } @else {
+            <p class="eyebrow">PRODUK BARU</p>
+            <h2 id="create-heading">Tambah Produk</h2>
+          }
+        </div>
+        <button
+          class="icon-button"
+          type="button"
+          aria-label="Tutup form"
+          (click)="closeProductForm()"
+        >
+          &#10005;
+        </button>
+      </div>
+
+      <form [formGroup]="productForm" (ngSubmit)="saveProduct()" novalidate>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="product-code">Code</label>
+            <input
+              id="product-code"
+              type="text"
+              formControlName="code"
+              maxlength="20"
+              autocomplete="off"
+              [attr.aria-invalid]="
+                productForm.controls.code.invalid && productForm.controls.code.touched
+              "
+              [attr.aria-describedby]="
+                productForm.controls.code.invalid && productForm.controls.code.touched
+                  ? 'code-error'
+                  : null
+              "
+            />
+            @if (productForm.controls.code.touched && productForm.controls.code.invalid) {
+              <p class="field-error" id="code-error">
+                @if (productForm.controls.code.hasError('maxlength')) {
+                  Code maksimal 20 karakter.
+                } @else {
+                  Code wajib diisi.
+                }
+              </p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="product-name">Name</label>
+            <input
+              id="product-name"
+              type="text"
+              formControlName="name"
+              maxlength="100"
+              [attr.aria-invalid]="
+                productForm.controls.name.invalid && productForm.controls.name.touched
+              "
+              [attr.aria-describedby]="
+                productForm.controls.name.invalid && productForm.controls.name.touched
+                  ? 'name-error'
+                  : null
+              "
+            />
+            @if (productForm.controls.name.touched && productForm.controls.name.invalid) {
+              <p class="field-error" id="name-error">
+                @if (productForm.controls.name.hasError('maxlength')) {
+                  Name maksimal 100 karakter.
+                } @else {
+                  Name wajib diisi.
+                }
+              </p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="product-price">Price</label>
+            <div class="input-with-prefix">
+              <span aria-hidden="true">Rp</span>
+              <input
+                id="product-price"
+                type="number"
+                formControlName="price"
+                min="0.01"
+                step="0.01"
+                [attr.aria-invalid]="
+                  productForm.controls.price.invalid && productForm.controls.price.touched
+                "
+                [attr.aria-describedby]="
+                  productForm.controls.price.invalid && productForm.controls.price.touched
+                    ? 'price-error'
+                    : null
+                "
+              />
+            </div>
+            @if (productForm.controls.price.touched && productForm.controls.price.invalid) {
+              <p class="field-error" id="price-error">
+                @if (productForm.controls.price.hasError('required')) {
+                  Price wajib diisi.
+                } @else {
+                  Price harus lebih besar dari 0.
+                }
+              </p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="product-stock">Stock</label>
+            <input
+              id="product-stock"
+              type="number"
+              formControlName="stock"
+              min="0"
+              step="1"
+              [attr.aria-invalid]="
+                productForm.controls.stock.invalid && productForm.controls.stock.touched
+              "
+              [attr.aria-describedby]="
+                productForm.controls.stock.invalid && productForm.controls.stock.touched
+                  ? 'stock-error'
+                  : null
+              "
+            />
+            @if (productForm.controls.stock.touched && productForm.controls.stock.invalid) {
+              <p class="field-error" id="stock-error">
+                @if (
+                  productForm.controls.stock.hasError('required') ||
+                  productForm.controls.stock.hasError('min')
+                ) {
+                  Stock minimal 0.
+                } @else {
+                  Stock harus berupa bilangan bulat.
+                }
+              </p>
+            }
+          </div>
+
+          <div class="form-field">
+            <span class="field-label">Status</span>
+            <label class="checkbox-control" for="product-active">
+              <input id="product-active" type="checkbox" formControlName="isActive" />
+              <span>Produk aktif</span>
+            </label>
+          </div>
+        </div>
+
+        @if (saveError(); as error) {
+          <p class="form-error" role="alert">{{ error }}</p>
+        }
+
+        <div class="form-actions">
+          <button class="cancel-button" type="button" (click)="closeProductForm()">Batal</button>
+          <button class="submit-button" type="submit" [disabled]="isSubmitting()">
+            @if (isSubmitting()) {
+              Menyimpan...
+            } @else if (formMode() === 'edit') {
+              Simpan Perubahan
+            } @else {
+              Simpan Produk
+            }
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="inventory-panel" aria-labelledby="inventory-heading">
+    <div class="panel-header">
+      <div>
+        <h2 id="inventory-heading">Semua produk</h2>
+        @if (loadState() === 'loaded') {
+          <p class="product-count">{{ products().length }} produk terdaftar</p>
+        } @else {
+          <p class="product-count">Data inventaris</p>
+        }
+      </div>
+      <div class="panel-actions">
+        <span class="api-label"><span class="status-dot"></span> Data API</span>
+        @if (formMode() === null) {
+          <button class="add-button" type="button" (click)="openCreateForm()">
+            <span aria-hidden="true">+</span>
+            Tambah Produk
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (loadState() === 'loading') {
+      <div class="state-message" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Memuat daftar produk...</p>
+      </div>
+    } @else if (loadState() === 'error') {
+      <div class="state-message error-state" role="alert">
+        <div class="state-icon" aria-hidden="true">!</div>
+        <h3>Produk belum dapat dimuat</h3>
+        <p>Periksa koneksi ke server, lalu coba lagi.</p>
+        <button class="retry-button" type="button" (click)="loadProducts()">Coba lagi</button>
+      </div>
+    } @else if (products().length === 0) {
+      <div class="state-message" role="status">
+        <div class="state-icon empty-icon" aria-hidden="true">0</div>
+        <h3>Belum ada produk</h3>
+        <p>Data produk akan tampil di sini setelah tersedia.</p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <caption class="visually-hidden">
+            Daftar produk inventaris
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Produk</th>
+              <th scope="col">Kode</th>
+              <th scope="col">Harga</th>
+              <th scope="col">Stok</th>
+              <th scope="col">Status</th>
+              <th scope="col">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (product of products(); track product.id) {
+              <tr>
+                <td class="product-name">{{ product.name }}</td>
+                <td>
+                  <span class="product-code">{{ product.code }}</span>
+                </td>
+                <td>{{ product.price | currency: 'IDR' : 'symbol' : '1.0-0' }}</td>
+                <td>{{ product.stock }}</td>
+                <td>
+                  @if (product.isActive) {
+                    <span class="status-badge active">Aktif</span>
+                  } @else {
+                    <span class="status-badge inactive">Nonaktif</span>
+                  }
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      class="edit-button"
+                      type="button"
+                      [attr.aria-label]="'Edit ' + product.name"
+                      (click)="openEditForm(product)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      class="delete-row-button"
+                      type="button"
+                      [attr.aria-label]="'Hapus ' + product.name"
+                      (click)="openDeleteDialog(product)"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <footer class="page-footer">
+    Inventory Management <span aria-hidden="true">·</span> Tugas 5 IF133
+  </footer>
+</main>

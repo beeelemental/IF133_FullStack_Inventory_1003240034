@@ -1,0 +1,168 @@
+:host {
+  display: block;
+}
+
+.login-shell {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+.login-card {
+  width: min(100%, 26rem);
+  padding: 2rem;
+  border: 1px solid #e4ebe8;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 16px 42px rgb(25 56 46 / 8%);
+}
+
+.login-header {
+  margin-bottom: 1.75rem;
+  text-align: center;
+}
+
+.brand-mark {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto 1rem;
+  place-items: center;
+  border-radius: 0.9rem;
+  background: #dceee9;
+  color: #176b58;
+  font-size: 1.4rem;
+  font-weight: 750;
+}
+
+.eyebrow {
+  margin: 0 0 0.4rem;
+  color: #527168;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+h1 {
+  margin: 0 0 0.45rem;
+  color: #18342d;
+  font-size: 1.55rem;
+  letter-spacing: -0.035em;
+}
+
+.login-description {
+  margin: 0;
+  color: #71817c;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.form-field + .form-field {
+  margin-top: 1rem;
+}
+
+.form-field label {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: #334d44;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.form-field input {
+  width: 100%;
+  min-height: 2.8rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #d6e0db;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #243b34;
+  font: inherit;
+}
+
+.form-field input:focus {
+  border-color: #3b9478;
+  outline: 3px solid #e0f1ea;
+}
+
+.form-field input[aria-invalid='true'] {
+  border-color: #c65a49;
+}
+
+.field-error,
+.login-error {
+  margin: 0.4rem 0 0;
+  color: #a63c2e;
+  font-size: 0.8rem;
+}
+
+.login-error {
+  margin-top: 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.5rem;
+  background: #fff1ee;
+}
+
+.login-button {
+  display: flex;
+  width: 100%;
+  min-height: 2.8rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-top: 1.35rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #176b58;
+  border-radius: 0.5rem;
+  background: #176b58;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.login-button:hover:not(:disabled) {
+  background: #105643;
+}
+
+.login-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.login-button:focus-visible {
+  outline: 3px solid #8bc7b2;
+  outline-offset: 2px;
+}
+
+.button-spinner {
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid rgb(255 255 255 / 55%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 420px) {
+  .login-card {
+    padding: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

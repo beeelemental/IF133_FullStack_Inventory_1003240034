@@ -1,217 +1,223 @@
-# UTS IF133 - Pemrograman .NET
-## Product Inventory API
+# Inventory Management — Tugas 5 IF133
 
-### Identitas
+Aplikasi full-stack untuk mengelola inventaris produk. Backend menyediakan
+REST API dengan SQLite, EF Core, dan JWT Bearer Authentication; frontend
+Angular menyediakan login serta alur CRUD produk.
 
-- **Nama:** Budi Slamet Riyadi
-- **NIM:** 1003240034
-- **Link Repository:** [UTS_IF133_1003240034](https://github.com/beeelemental/UTS_IF133_1003240034)
+## Teknologi
 
-## 1. Deskripsi
-
-Product Inventory API adalah ASP.NET Core Web API untuk mengelola data
-Product dalam inventory. API menyediakan operasi CRUD, menyimpan data
-menggunakan SQLite, dan menggunakan DTO untuk kontrak request serta
-response.
-
-## 2. Teknologi
-
-- .NET 10
-- ASP.NET Core Web API berbasis Controller
-- Entity Framework Core
-- SQLite
-- OpenAPI dan Swagger UI
-- `ILogger`
-
-## 3. Struktur Project
-
-```text
-UTS_IF133_1003240034/
-├── UTS_IF133_1003240034.slnx
-├── README.md
-└── UTS_IF133_1003240034.Api/
-    ├── Controllers/
-    ├── Data/
-    ├── Dtos/
-    ├── Entities/
-    ├── Migrations/
-    ├── Properties/
-    ├── Program.cs
-    ├── appsettings.json
-    ├── inventory.db
-    └── UTS_IF133_1003240034.Api.csproj
-```
-
-## 4. Entity Product
-
-Entity `Product` merepresentasikan data yang disimpan di database.
-Field-nya adalah:
-
-| Field | Tipe |
+| Area | Teknologi |
 |---|---|
-| `Id` | `int` |
-| `Code` | `string` |
-| `Name` | `string` |
-| `Price` | `decimal` |
-| `Stock` | `int` |
-| `IsActive` | `bool` |
+| Backend | ASP.NET Core Web API, target `net10.0` |
+| Data | Entity Framework Core SQLite `10.0.13` |
+| Authentication | `Microsoft.AspNetCore.Authentication.JwtBearer` `10.0.13` |
+| Frontend | Angular standalone `22.3.x`, TypeScript `6.0.x`, RxJS `7.8.x` |
+| Frontend testing | Angular unit-test builder dan Vitest `5.x` |
+| Backend testing | xUnit `2.9.3`, ASP.NET Core `WebApplicationFactory` `10.0.13` |
 
-Database memiliki unique index `IX_Products_Code` untuk memastikan nilai
-`Code` tidak berulang.
+## Arsitektur
 
-## 5. DTO
+```mermaid
+flowchart LR
+    Browser[Browser]
+    Angular[Angular 22<br/>localhost:4200]
+    Proxy[Development proxy<br/>/api/*]
+    API[ASP.NET Core API<br/>localhost:5149]
+    Auth[AuthController<br/>POST /api/Auth/login]
+    Products[ProductsController<br/>JWT required]
+    EF[EF Core]
+    DB[(SQLite<br/>inventory.db lokal)]
 
-API menggunakan DTO untuk memisahkan entity database dari kontrak API:
-
-- `CreateProductDto`: `Code`, `Name`, `Price`, `Stock`, `IsActive`.
-- `UpdateProductDto`: `Code`, `Name`, `Price`, `Stock`, `IsActive`.
-- `ProductReadDto`: `Id`, `Code`, `Name`, `Price`, `Stock`, `IsActive`.
-
-Entity database tidak diekspos langsung sebagai kontrak request atau
-response.
-
-## 6. Validasi
-
-Validasi request menggunakan Data Annotations:
-
-- `Code` wajib diisi dan maksimal 20 karakter.
-- `Name` wajib diisi dan maksimal 100 karakter.
-- `Price` harus lebih besar dari 0.
-- `Stock` harus lebih besar atau sama dengan 0.
-
-Request yang tidak memenuhi validasi menghasilkan `400 Bad Request`.
-
-## 7. Endpoint
-
-| Method | Endpoint | Sukses | Error relevan |
-|---|---|---|---|
-| GET | `/api/Products` | `200 OK` | `500 Internal Server Error` |
-| GET | `/api/Products/{id}` | `200 OK` | `404 Not Found`, `500 Internal Server Error` |
-| POST | `/api/Products` | `201 Created` | `400 Bad Request`, `409 Conflict`, `500 Internal Server Error` |
-| PUT | `/api/Products/{id}` | `204 No Content` | `400 Bad Request`, `404 Not Found`, `409 Conflict`, `500 Internal Server Error` |
-| DELETE | `/api/Products/{id}` | `204 No Content` | `404 Not Found`, `500 Internal Server Error` |
-
-Berikut tampilan endpoint CRUD Product yang tersedia di Swagger UI.
-
-![Swagger CRUD Products](docs/images/swagger-endpoints.png)
-
-## 8. Status Code
-
-- `200 OK`: request GET berhasil.
-- `201 Created`: Product berhasil dibuat.
-- `204 No Content`: update atau penghapusan berhasil.
-- `400 Bad Request`: request tidak lolos validasi.
-- `404 Not Found`: Product dengan ID yang diminta tidak ditemukan.
-- `409 Conflict`: `Code` sudah digunakan oleh Product lain.
-- `500 Internal Server Error`: terjadi kesalahan tak terduga di server.
-
-## 9. Duplicate Code
-
-Sebelum membuat atau memperbarui Product, aplikasi memeriksa `Code`
-duplikat secara asynchronous menggunakan EF Core `AnyAsync`. Jika kode
-sudah digunakan, API mengembalikan `409 Conflict` dengan response
-`ProblemDetails`. Database juga melindungi keunikan `Code` melalui unique
-index `IX_Products_Code`.
-
-Gambar berikut menunjukkan response saat duplicate Code menghasilkan
-`409 Conflict`.
-
-![Duplicate Code 409 Conflict](docs/images/duplicate-code-409.png)
-
-## 10. Error Handling
-
-- Validation error ditangani oleh `[ApiController]`.
-- Product yang tidak ditemukan menghasilkan `404 Not Found` dengan
-  `ProblemDetails`.
-- Duplicate `Code` menghasilkan `409 Conflict` dengan `ProblemDetails`.
-- Unexpected error ditangani oleh global exception handler dan
-  menghasilkan `500 Internal Server Error`.
-- Stack trace dan detail internal tidak dikirim kepada client.
-
-## 11. Logging
-
-Aplikasi menggunakan `ILogger` untuk mencatat aktivitas:
-
-- `Information` untuk create, update, dan delete yang berhasil.
-- `Warning` untuk Product yang tidak ditemukan dan duplicate `Code`.
-- `Error` untuk unexpected exception.
-
-## 12. Async EF Core
-
-Operasi database menggunakan API asynchronous EF Core:
-
-- `ToListAsync` untuk mengambil daftar Product.
-- `FindAsync` untuk mencari Product berdasarkan ID.
-- `AnyAsync` untuk memeriksa duplicate `Code`.
-- `SaveChangesAsync` untuk menyimpan perubahan.
-
-## 13. Database dan Migration
-
-Database menggunakan SQLite dengan connection string:
-
-```text
-Data Source=inventory.db
+    Browser --> Angular
+    Angular -->|Login: JSON credentials| Proxy
+    Proxy --> API
+    API --> Auth
+    Auth -->|Bearer token response| Angular
+    Angular -->|Products CRUD + Authorization header| Proxy
+    API --> Products
+    Products --> EF
+    EF --> DB
 ```
 
-Migration yang disertakan adalah `InitialCreate`. Migration membuat tabel
-`Products` dengan field `Id`, `Code`, `Name`, `Price`, `Stock`, dan
-`IsActive`, serta unique index pada `Code`.
+Proxy hanya digunakan oleh Angular development server. `inventory.db` dibuat
+secara lokal melalui migration dan diabaikan Git.
 
-Berikut bukti migration `InitialCreate` dan konfigurasi DbContext.
+## Struktur repository
 
-![EF Core Migration dan DbContext](docs/images/migration-dbcontext.png)
+```text
+.
+├── UTS_IF133_1003240034.slnx
+├── UTS_IF133_1003240034.Api/
+│   ├── Controllers/       # AuthController dan ProductsController
+│   ├── Data/              # AppDbContext
+│   ├── Dtos/
+│   ├── Entities/
+│   ├── Migrations/
+│   └── Properties/
+├── UTS_IF133_1003240034.Api.Tests/
+│   └── AuthenticationTests.cs
+└── inventory-frontend/
+    ├── proxy.conf.json
+    └── src/app/
+        ├── guards/
+        ├── interceptors/
+        ├── login/
+        ├── models/
+        └── services/
+```
 
-## 14. Cara Menjalankan
+## Prerequisites
 
-Jalankan perintah berikut dari root solution:
+- .NET 10 SDK.
+- EF Core CLI (`dotnet-ef`) versi 10 untuk menjalankan migration. Jika belum
+  tersedia, instal secara lokal/global sesuai kebijakan mesin:
+  `dotnet tool install --global dotnet-ef --version 10.0.13`.
+- Node.js yang didukung Angular CLI 22 dan npm. Versi package manager pada
+  frontend adalah npm `11.12.1`.
+- Konfigurasi User Secrets Development yang dijelaskan di bawah.
+
+## Konfigurasi User Secrets
+
+API memerlukan konfigurasi berikut saat startup. `UserSecretsId` sudah ada di
+project API; konfigurasi Development disimpan oleh .NET di luar repository.
+Jangan menaruh nilai rahasia di `appsettings*.json`, source code, atau README.
+
+Password hash harus berupa Identity V3 hash yang dibuat dengan
+`Microsoft.AspNetCore.Identity.PasswordHasher<object>` dari ASP.NET Core,
+bukan password plaintext atau hash buatan sendiri. Gunakan utility lokal yang
+menerima password secara aman; jangan memasukkan password ke command history.
+
+Contoh berikut hanya berisi placeholder. Ganti nilainya secara lokal; jangan
+menyalin nilai rahasia ke repository:
+
+```powershell
+dotnet user-secrets set "DemoUser:Username" "<USERNAME_DEMO>" --project .\UTS_IF133_1003240034.Api
+dotnet user-secrets set "DemoUser:PasswordHash" "<HASH_IDENTITY_V3_HASIL_GENERATOR>" --project .\UTS_IF133_1003240034.Api
+dotnet user-secrets set "Jwt:Issuer" "<ISSUER>" --project .\UTS_IF133_1003240034.Api
+dotnet user-secrets set "Jwt:Audience" "<AUDIENCE>" --project .\UTS_IF133_1003240034.Api
+dotnet user-secrets set "Jwt:Key" "<BASE64_DARI_MINIMAL_32_BYTE_RANDOM>" --project .\UTS_IF133_1003240034.Api
+```
+
+`Jwt:Key` harus Base64 dari sekurangnya 32 byte acak kriptografis; gunakan
+64 byte untuk konfigurasi demo ini. Gunakan issuer, audience, dan key yang
+sama untuk penerbitan serta validasi token. Jangan mencetak atau membagikan
+nilainya. Untuk deployment non-Development, masukkan konfigurasi melalui
+secret manager/environment yang sesuai, bukan User Secrets.
+
+## Menjalankan backend
+
+Jalankan dari root repository. Pastikan User Secrets sudah diatur sebelum
+menjalankan API atau EF Core tools:
 
 ```powershell
 dotnet restore
 dotnet ef database update --project .\UTS_IF133_1003240034.Api
 dotnet build
-dotnet run --project .\UTS_IF133_1003240034.Api
+dotnet run --project .\UTS_IF133_1003240034.Api --launch-profile http
 ```
 
-Swagger UI tersedia saat aplikasi berjalan pada environment Development.
+Migration `InitialCreate` membuat tabel `Products` dan unique index untuk
+`Code`. API tersedia di `http://localhost:5149`; OpenAPI/Swagger UI hanya
+diaktifkan pada Development.
 
-## 15. Contoh POST
+## Menjalankan frontend
 
-Kirim request berikut ke `POST /api/Products`:
-
-```json
-{
-  "code": "PRD-001",
-  "name": "Keyboard Mechanical",
-  "price": 750000,
-  "stock": 12,
-  "isActive": true
-}
+```powershell
+Set-Location .\inventory-frontend
+npm install
+npm start
 ```
 
-Berikut bukti response `201 Created` saat membuat Product.
+Buka `http://localhost:4200/login`. Development server memakai
+[`proxy.conf.json`](inventory-frontend/proxy.conf.json) dari konfigurasi
+`serve` di `angular.json`; request relatif `/api/...` diteruskan ke
+`http://localhost:5149`. Proxy ini khusus development, bukan konfigurasi
+deployment production. Tidak ada kebijakan CORS luas yang diaktifkan backend.
 
-![POST Product 201 Created](docs/images/post-product-201.png)
+## API contract
 
-## 16. Ringkasan Hasil Pengujian
+Semua endpoint `ProductsController` memerlukan header
+`Authorization: Bearer <accessToken>`. Login bersifat anonymous.
 
-Pengujian fungsional mencakup:
+### Authentication
 
-- GET saat daftar kosong: `200 OK`.
-- POST Product valid: `201 Created`.
-- GET Product berdasarkan ID: `200 OK`.
-- POST dengan duplicate `Code`: `409 Conflict`.
-- Request dengan `Code` tidak valid: `400 Bad Request`.
-- Request dengan `Price` tidak valid: `400 Bad Request`.
-- Product tidak ditemukan: `404 Not Found`.
-- PUT Product: `204 No Content`.
-- Data tetap tersimpan setelah update.
-- DELETE Product: `204 No Content`.
-- GET setelah Product dihapus: `404 Not Found`.
-- Logging level `Information` dan `Warning`.
+| Method dan route | Request | Sukses | Kegagalan |
+|---|---|---|---|
+| `POST /api/Auth/login` | `{ "username": "...", "password": "..." }` | `200 OK`, JSON `tokenType`, `accessToken`, `expiresAtUtc` | `400 Bad Request` untuk request tidak valid; `401 Unauthorized` untuk kredensial salah; `500` untuk error tak terduga |
 
-## 17. Catatan Source
+JWT berlaku 60 menit. Jangan menaruh token di repository atau log.
 
-- Folder `bin/` dan `obj/` tidak disimpan di repository.
-- File migration disertakan.
-- `inventory.db` disertakan sebagai database demonstrasi.
-- Tidak ada secret, password, atau token di dalam project.
+### Products
+
+Create dan update menerima `code`, `name`, `price`, `stock`, dan `isActive`.
+`code` wajib dan maksimal 20 karakter; `name` wajib dan maksimal 100
+karakter; `price` harus lebih dari 0; `stock` harus minimal 0. `Code` unik.
+Response `ProductReadDto` berisi `id`, `code`, `name`, `price`, `stock`, dan
+`isActive`. Frontend mengirim `isActive` (default form Create adalah `true`).
+
+| Method dan route | Hasil utama | Status penting |
+|---|---|---|
+| `GET /api/Products` | Daftar `ProductReadDto` | `200`, `401`, `500` |
+| `GET /api/Products/{id}` | Satu produk | `200`, `401`, `404`, `500` |
+| `POST /api/Products` | Membuat produk | `201`, `400`, `401`, `409`, `500` |
+| `PUT /api/Products/{id}` | Memperbarui produk | `204`, `400`, `401`, `404`, `409`, `500` |
+| `DELETE /api/Products/{id}` | Menghapus produk | `204`, `401`, `404`, `500` |
+
+## Authentication dan authorization flow
+
+1. User mengirim username/password ke `POST /api/Auth/login`.
+2. API memverifikasi password dengan `PasswordHasher<object>`. Login valid
+   menerima JWT Bearer; login gagal menerima respons generik `401`.
+3. Angular menyimpan token **hanya di memory** dan interceptor menambahkan
+   Bearer header pada request `/api/Products`.
+4. Route guard melindungi `/products`; API juga melindungi seluruh endpoint
+   Products. Respons API `401` atau token kedaluwarsa menghapus sesi frontend
+   dan mengarahkan user ke `/login`.
+5. Logout menghapus token dari memory browser.
+
+## Testing
+
+Jalankan backend integration tests dari root:
+
+```powershell
+dotnet test .\UTS_IF133_1003240034.Api.Tests\UTS_IF133_1003240034.Api.Tests.csproj
+```
+
+Jalankan Angular unit tests:
+
+```powershell
+Set-Location .\inventory-frontend
+npm test -- --watch=false
+```
+
+Backend integration tests menggunakan kredensial sintetis dan SQLite in-memory,
+terpisah dari User Secrets serta `inventory.db` lokal.
+
+Hasil yang sudah diverifikasi untuk versi proyek ini:
+
+- Backend integration tests: **4/4 passed**.
+- Angular unit tests: **30/30 passed**.
+- Pengujian browser yang dilaporkan untuk CRUD dan login: berhasil.
+
+## Known issues dan limitations
+
+- Authentication memakai satu akun demonstrasi; belum ada ASP.NET Core Identity
+  database, registrasi, role, atau multi-user management.
+- Token hanya disimpan di memory, sehingga refresh browser meminta login ulang.
+  Logout menghapus salinan di browser, tetapi tidak mencabut token yang sudah
+  diterbitkan sebelum masa berlaku berakhir. Belum ada refresh/revocation flow.
+- XSS pada origin frontend berpotensi mengakses token selama sesi aktif.
+- Proxy hanya untuk development. Deployment terpisah frontend/API masih
+  memerlukan HTTPS, secret management, dan konfigurasi origin/CORS yang
+  dibatasi sesuai domain deployment.
+- SQLite adalah database lokal; backup, strategi deployment, dan concurrency
+  production belum dikonfigurasi.
+
+## Next milestone menuju UAS
+
+- Tentukan kebutuhan multi-user dan lifecycle token; implementasikan refresh,
+  revocation, rate limiting, dan kontrol akses bila dibutuhkan.
+- Siapkan deployment HTTPS, secret manager, CORS allowlist, serta backup dan
+  pemulihan database.
+- Tambahkan CI untuk backend/frontend build dan tests serta browser E2E yang
+  berjalan di environment terisolasi.

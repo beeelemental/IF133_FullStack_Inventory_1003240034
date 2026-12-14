@@ -1,6 +1,7 @@
 using UTS_IF133_1003240034.Api.Data;
 using UTS_IF133_1003240034.Api.Dtos;
 using UTS_IF133_1003240034.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,7 @@ namespace UTS_IF133_1003240034.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class ProductsController : ControllerBase
 {
     private readonly AppDbContext _context;

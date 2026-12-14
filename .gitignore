@@ -3,8 +3,10 @@
 ##
 ## Get latest from `dotnet new gitignore`
 
-# dotenv files
+# Local environment files; keep the example template trackable.
 .env
+.env.*
+!.env.example
 
 # User-specific files
 *.rsuser
@@ -274,7 +276,8 @@ ServiceFabricBackup/
 *.ldf
 *.ndf
 
-# SQLite temporary files
+# SQLite runtime databases and temporary files
+*.db
 *.db-shm
 *.db-wal
 
