@@ -1,0 +1,267 @@
+:host {
+  display: block;
+}
+
+.page-shell {
+  width: min(100% - 2rem, 1040px);
+  margin: auto;
+  padding: 3rem 0 2rem;
+}
+
+.page-header,
+.page-identity,
+.form-panel-header,
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.page-header {
+  margin-bottom: 1.75rem;
+}
+
+.page-identity {
+  justify-content: flex-start;
+}
+
+.brand-mark {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.9rem;
+  background: #dceee9;
+  color: #176b58;
+  font-size: 1.4rem;
+  font-weight: 750;
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  color: #527168;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 0.25rem;
+  color: #18342d;
+  font-size: clamp(1.7rem, 4vw, 2.25rem);
+  letter-spacing: -0.04em;
+}
+
+h2 {
+  margin-bottom: 0.25rem;
+  color: #203a33;
+  font-size: 1.1rem;
+}
+
+.page-description,
+.state-panel p {
+  margin-bottom: 0;
+  color: #71817c;
+  font-size: 0.9rem;
+}
+
+.form-panel,
+.state-panel {
+  border: 1px solid #e4ebe8;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(25 56 46 / 6%);
+}
+
+.form-panel {
+  padding: 1.35rem;
+}
+
+.form-panel-header {
+  margin-bottom: 1.25rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.form-field {
+  min-width: 0;
+}
+
+.form-field > label:not(.checkbox-control),
+.field-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: #334d44;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.form-field input:not([type='checkbox']),
+.input-with-prefix input {
+  width: 100%;
+  min-height: 2.7rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #d6e0db;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #243b34;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.form-field input:focus {
+  border-color: #3b9478;
+  outline: 3px solid #e0f1ea;
+}
+
+.form-field input[aria-invalid='true'] {
+  border-color: #c65a49;
+}
+
+.input-with-prefix {
+  position: relative;
+}
+
+.input-with-prefix > span {
+  position: absolute;
+  top: 50%;
+  left: 0.7rem;
+  color: #71817c;
+  transform: translateY(-50%);
+}
+
+.input-with-prefix input {
+  padding-left: 2.4rem;
+}
+
+.checkbox-control {
+  display: flex;
+  min-height: 2.7rem;
+  align-items: center;
+  gap: 0.6rem;
+  color: #455951;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.checkbox-control input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: #176b58;
+}
+
+.field-error,
+.form-error {
+  margin: 0.4rem 0 0;
+  color: #a63c2e;
+  font-size: 0.8rem;
+}
+
+.form-error,
+.success-message {
+  margin-top: 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.5rem;
+}
+
+.form-error {
+  background: #fff1ee;
+}
+
+.success-message {
+  margin-bottom: 1rem;
+  border: 1px solid #cce9d9;
+  background: #eff9f3;
+  color: #236744;
+  font-size: 0.9rem;
+}
+
+.form-actions {
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
+.cancel-button,
+.submit-button {
+  min-height: 2.5rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid #176b58;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.cancel-button {
+  border-color: #d6e0db;
+  background: #fff;
+  color: #4c6259;
+}
+
+.submit-button {
+  background: #176b58;
+  color: #fff;
+}
+
+.submit-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.state-panel {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+.state-icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0 auto 0.8rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff0e8;
+  color: #b94a28;
+  font-weight: 750;
+}
+
+.state-panel .cancel-button {
+  margin-top: 1.1rem;
+}
+
+.spinner {
+  display: inline-block;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-bottom: 0.8rem;
+  border: 2px solid #dceee9;
+  border-top-color: #176b58;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}

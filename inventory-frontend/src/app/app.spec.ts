@@ -71,6 +71,29 @@ describe('App', () => {
     expect(fixture.nativeElement.textContent).toContain('Belum ada produk');
   });
 
+  it('shows a network error, terminates loading, and allows retry', () => {
+    const fixture = TestBed.createComponent(ProductsPage);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Memuat daftar produk');
+    httpTestingController
+      .expectOne('/api/Products')
+      .error(new ProgressEvent('error'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Produk belum dapat dimuat');
+    expect(fixture.nativeElement.textContent).not.toContain('Memuat daftar produk');
+    expect(fixture.nativeElement.querySelector('.retry-button')).not.toBeNull();
+
+    fixture.nativeElement.querySelector('.retry-button').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Memuat daftar produk');
+
+    httpTestingController.expectOne('/api/Products').flush([]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Belum ada produk');
+  });
+
   it('shows a confirmation with product name and code without deleting before confirmation', () => {
     const fixture = createDeleteDialog();
 
@@ -147,7 +170,7 @@ describe('App', () => {
     httpTestingController.expectOne('/api/Products').flush([]);
     fixture.detectChanges();
 
-    fixture.nativeElement.querySelector('.add-button').click();
+    openLegacyCreateForm(fixture);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#product-active').checked).toBe(true);
     setInput(fixture, '#product-code', 'PRD-002');
@@ -200,7 +223,7 @@ describe('App', () => {
     httpTestingController.expectOne('/api/Products').flush([]);
     fixture.detectChanges();
 
-    fixture.nativeElement.querySelector('.add-button').click();
+    openLegacyCreateForm(fixture);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('.submit-button').click();
     fixture.detectChanges();
@@ -238,11 +261,17 @@ describe('App', () => {
 
   it('shows a network error message when the server is unreachable', () => {
     const fixture = createValidProductForm();
-    fixture.nativeElement.querySelector('.submit-button').click();
+    const submitButton = fixture.nativeElement.querySelector('.submit-button');
+    submitButton.click();
+    fixture.detectChanges();
+    expect(submitButton.disabled).toBe(true);
+
     httpTestingController.expectOne('/api/Products').error(new ProgressEvent('error'));
 
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Tidak dapat terhubung ke server');
+    expect(submitButton.disabled).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain('berhasil ditambahkan');
   });
 
   it('shows a server error message for unexpected API failures', () => {
@@ -360,7 +389,7 @@ describe('App', () => {
     fixture.detectChanges();
     httpTestingController.expectOne('/api/Products').flush([]);
     fixture.detectChanges();
-    fixture.nativeElement.querySelector('.add-button').click();
+    openLegacyCreateForm(fixture);
     fixture.detectChanges();
     setInput(fixture, '#product-code', 'PRD-003');
     setInput(fixture, '#product-name', 'Headset');
@@ -387,6 +416,16 @@ describe('App', () => {
     fixture.nativeElement.querySelector('.edit-button').click();
     fixture.detectChanges();
     return fixture;
+  }
+
+  function openLegacyCreateForm(
+    fixture: ReturnType<typeof TestBed.createComponent<ProductsPage>>,
+  ): void {
+    const openCreateForm = Reflect.get(fixture.componentInstance, 'openCreateForm') as
+      | (() => void)
+      | undefined;
+    openCreateForm?.call(fixture.componentInstance);
+    fixture.detectChanges();
   }
 
   function createDeleteDialog() {

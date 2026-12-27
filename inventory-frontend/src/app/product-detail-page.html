@@ -1,0 +1,92 @@
+<main class="page-shell">
+  <header class="page-header">
+    <div class="page-identity">
+      <div class="brand-mark" aria-hidden="true">I</div>
+      <div>
+        <p class="eyebrow">INVENTORY MANAGEMENT</p>
+        <h1>Detail Produk</h1>
+        <p class="page-description">Informasi lengkap produk inventaris.</p>
+      </div>
+    </div>
+    <a class="back-link" routerLink="/products">Kembali ke daftar</a>
+  </header>
+
+  @if (loadState() === 'loading') {
+    <section class="state-panel" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Memuat detail produk...</p>
+    </section>
+  } @else if (loadState() === 'invalid-id') {
+    <section class="state-panel error-state" role="alert">
+      <div class="state-icon" aria-hidden="true">!</div>
+      <h2>ID produk tidak valid</h2>
+      <p>ID produk harus berupa bilangan bulat positif.</p>
+      <a class="secondary-button" routerLink="/products">Kembali ke daftar</a>
+    </section>
+  } @else if (loadState() === 'not-found') {
+    <section class="state-panel error-state" role="alert">
+      <div class="state-icon" aria-hidden="true">?</div>
+      <h2>Produk tidak ditemukan</h2>
+      <p>Produk dengan ID tersebut tidak tersedia.</p>
+      <a class="secondary-button" routerLink="/products">Kembali ke daftar</a>
+    </section>
+  } @else if (loadState() === 'unauthorized') {
+    <section class="state-panel error-state" role="alert">
+      <div class="state-icon" aria-hidden="true">!</div>
+      <h2>Sesi tidak valid</h2>
+      <p>Silakan login kembali untuk melihat detail produk.</p>
+      <a class="secondary-button" routerLink="/login">Ke halaman login</a>
+    </section>
+  } @else if (loadState() === 'error') {
+    <section class="state-panel error-state" role="alert">
+      <div class="state-icon" aria-hidden="true">!</div>
+      <h2>Detail produk belum dapat dimuat</h2>
+      <p>Periksa koneksi ke server, lalu coba lagi.</p>
+      <button class="retry-button" type="button" (click)="loadProduct()">Coba lagi</button>
+    </section>
+  } @else if (product(); as product) {
+    <section class="detail-panel" aria-labelledby="product-heading">
+      <div class="detail-header">
+        <div>
+          <p class="eyebrow">PRODUK</p>
+          <h2 id="product-heading">{{ product.name }}</h2>
+          <span class="product-code">{{ product.code }}</span>
+        </div>
+        <a class="edit-link" [routerLink]="['/products', product.id, 'edit']">Edit Produk</a>
+      </div>
+
+      <dl class="detail-grid">
+        <div>
+          <dt>ID</dt>
+          <dd>{{ product.id }}</dd>
+        </div>
+        <div>
+          <dt>Code</dt>
+          <dd>{{ product.code }}</dd>
+        </div>
+        <div>
+          <dt>Name</dt>
+          <dd>{{ product.name }}</dd>
+        </div>
+        <div>
+          <dt>Price</dt>
+          <dd>{{ product.price | currency: 'IDR' : 'symbol' : '1.0-0' }}</dd>
+        </div>
+        <div>
+          <dt>Stock</dt>
+          <dd>{{ product.stock }}</dd>
+        </div>
+        <div>
+          <dt>IsActive</dt>
+          <dd>
+            @if (product.isActive) {
+              <span class="status-badge active">Aktif</span>
+            } @else {
+              <span class="status-badge inactive">Nonaktif</span>
+            }
+          </dd>
+        </div>
+      </dl>
+    </section>
+  }
+</main>

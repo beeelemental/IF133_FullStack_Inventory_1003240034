@@ -1,223 +1,204 @@
-# Inventory Management — Tugas 5 IF133
+# IF133 Full-Stack Inventory
 
-Aplikasi full-stack untuk mengelola inventaris produk. Backend menyediakan
-REST API dengan SQLite, EF Core, dan JWT Bearer Authentication; frontend
-Angular menyediakan login serta alur CRUD produk.
+Individual academic project by **Budi Slamet Riyadi** (NIM **1003240034**).
 
-## Teknologi
+This repository contains an inventory management application with an ASP.NET
+Core REST API, Entity Framework Core/SQLite persistence, JWT authentication,
+and an Angular frontend for product CRUD.
 
-| Area | Teknologi |
+## Technology stack
+
+| Area | Technology |
 |---|---|
-| Backend | ASP.NET Core Web API, target `net10.0` |
-| Data | Entity Framework Core SQLite `10.0.13` |
-| Authentication | `Microsoft.AspNetCore.Authentication.JwtBearer` `10.0.13` |
-| Frontend | Angular standalone `22.3.x`, TypeScript `6.0.x`, RxJS `7.8.x` |
-| Frontend testing | Angular unit-test builder dan Vitest `5.x` |
-| Backend testing | xUnit `2.9.3`, ASP.NET Core `WebApplicationFactory` `10.0.13` |
+| Backend | ASP.NET Core Web API, .NET 10 |
+| Persistence | Entity Framework Core 10, SQLite |
+| Authentication | JWT Bearer, HS256, ASP.NET Core Identity password hashing |
+| Frontend | Angular standalone, TypeScript, Reactive Forms, RxJS |
+| Backend tests | xUnit, `WebApplicationFactory`, SQLite in-memory |
+| Frontend tests | Angular unit-test builder, Vitest |
 
-## Arsitektur
+## Architecture summary
 
 ```mermaid
 flowchart LR
     Browser[Browser]
-    Angular[Angular 22<br/>localhost:4200]
-    Proxy[Development proxy<br/>/api/*]
-    API[ASP.NET Core API<br/>localhost:5149]
-    Auth[AuthController<br/>POST /api/Auth/login]
-    Products[ProductsController<br/>JWT required]
-    EF[EF Core]
-    DB[(SQLite<br/>inventory.db lokal)]
+    Angular[Angular frontend]
+    Proxy[Development proxy]
+    API[ASP.NET Core API]
+    Auth[AuthController]
+    Products[ProductsController]
+    EF[Entity Framework Core]
+    DB[(SQLite)]
 
     Browser --> Angular
-    Angular -->|Login: JSON credentials| Proxy
-    Proxy --> API
-    API --> Auth
-    Auth -->|Bearer token response| Angular
-    Angular -->|Products CRUD + Authorization header| Proxy
-    API --> Products
-    Products --> EF
-    EF --> DB
+    Angular -->|/api/Auth/login| Proxy
+    Proxy --> API --> Auth
+    Auth -->|JWT| Angular
+    Angular -->|Bearer + /api/Products| Proxy
+    Proxy --> API --> Products
+    Products --> EF --> DB
 ```
 
-Proxy hanya digunakan oleh Angular development server. `inventory.db` dibuat
-secara lokal melalui migration dan diabaikan Git.
+The development proxy forwards `/api/**` to `http://localhost:5149`.
+Production frontend/API hosting requires an explicit deployment strategy;
+the backend currently has no application CORS policy.
 
-## Struktur repository
+## Repository structure
 
 ```text
 .
 ├── UTS_IF133_1003240034.slnx
 ├── UTS_IF133_1003240034.Api/
-│   ├── Controllers/       # AuthController dan ProductsController
-│   ├── Data/              # AppDbContext
-│   ├── Dtos/
-│   ├── Entities/
-│   ├── Migrations/
-│   └── Properties/
 ├── UTS_IF133_1003240034.Api.Tests/
-│   └── AuthenticationTests.cs
-└── inventory-frontend/
-    ├── proxy.conf.json
-    └── src/app/
-        ├── guards/
-        ├── interceptors/
-        ├── login/
-        ├── models/
-        └── services/
+├── inventory-frontend/
+├── docs/
+└── README.md
 ```
 
 ## Prerequisites
 
-- .NET 10 SDK.
-- EF Core CLI (`dotnet-ef`) versi 10 untuk menjalankan migration. Jika belum
-  tersedia, instal secara lokal/global sesuai kebijakan mesin:
-  `dotnet tool install --global dotnet-ef --version 10.0.13`.
-- Node.js yang didukung Angular CLI 22 dan npm. Versi package manager pada
-  frontend adalah npm `11.12.1`.
-- Konfigurasi User Secrets Development yang dijelaskan di bawah.
+- .NET 10 SDK
+- Node.js compatible with Angular CLI 22
+- npm 11 or a compatible npm version
+- EF Core CLI 10 when database migration commands are needed
+- Local User Secrets or environment variables for authentication settings
 
-## Konfigurasi User Secrets
+## Authentication configuration
 
-API memerlukan konfigurasi berikut saat startup. `UserSecretsId` sudah ada di
-project API; konfigurasi Development disimpan oleh .NET di luar repository.
-Jangan menaruh nilai rahasia di `appsettings*.json`, source code, atau README.
+The API requires:
 
-Password hash harus berupa Identity V3 hash yang dibuat dengan
-`Microsoft.AspNetCore.Identity.PasswordHasher<object>` dari ASP.NET Core,
-bukan password plaintext atau hash buatan sendiri. Gunakan utility lokal yang
-menerima password secara aman; jangan memasukkan password ke command history.
+- `DemoUser:Username`
+- `DemoUser:PasswordHash`
+- `Jwt:Issuer`
+- `Jwt:Audience`
+- `Jwt:Key`
 
-Contoh berikut hanya berisi placeholder. Ganti nilainya secara lokal; jangan
-menyalin nilai rahasia ke repository:
+`DemoUser:PasswordHash` must be an ASP.NET Core Identity V3 password hash.
+`Jwt:Key` must be Base64-encoded and contain at least 32 random bytes.
+
+For local development, configure values through .NET User Secrets. Never put
+real passwords, hashes, or signing keys in source files or this README.
+
+Example placeholders:
 
 ```powershell
-dotnet user-secrets set "DemoUser:Username" "<USERNAME_DEMO>" --project .\UTS_IF133_1003240034.Api
-dotnet user-secrets set "DemoUser:PasswordHash" "<HASH_IDENTITY_V3_HASIL_GENERATOR>" --project .\UTS_IF133_1003240034.Api
+dotnet user-secrets set "DemoUser:Username" "<USERNAME>" --project .\UTS_IF133_1003240034.Api
+dotnet user-secrets set "DemoUser:PasswordHash" "<IDENTITY_V3_HASH>" --project .\UTS_IF133_1003240034.Api
 dotnet user-secrets set "Jwt:Issuer" "<ISSUER>" --project .\UTS_IF133_1003240034.Api
 dotnet user-secrets set "Jwt:Audience" "<AUDIENCE>" --project .\UTS_IF133_1003240034.Api
-dotnet user-secrets set "Jwt:Key" "<BASE64_DARI_MINIMAL_32_BYTE_RANDOM>" --project .\UTS_IF133_1003240034.Api
+dotnet user-secrets set "Jwt:Key" "<BASE64_RANDOM_KEY>" --project .\UTS_IF133_1003240034.Api
 ```
 
-`Jwt:Key` harus Base64 dari sekurangnya 32 byte acak kriptografis; gunakan
-64 byte untuk konfigurasi demo ini. Gunakan issuer, audience, dan key yang
-sama untuk penerbitan serta validasi token. Jangan mencetak atau membagikan
-nilainya. Untuk deployment non-Development, masukkan konfigurasi melalui
-secret manager/environment yang sesuai, bukan User Secrets.
+For non-development hosting, provide the same settings through the hosting
+platform's secret/environment configuration.
 
-## Menjalankan backend
+## Backend setup and run
 
-Jalankan dari root repository. Pastikan User Secrets sudah diatur sebelum
-menjalankan API atau EF Core tools:
+From the repository root:
 
 ```powershell
-dotnet restore
-dotnet ef database update --project .\UTS_IF133_1003240034.Api
-dotnet build
+dotnet restore UTS_IF133_1003240034.slnx
+dotnet build UTS_IF133_1003240034.slnx
 dotnet run --project .\UTS_IF133_1003240034.Api --launch-profile http
 ```
 
-Migration `InitialCreate` membuat tabel `Products` dan unique index untuk
-`Code`. API tersedia di `http://localhost:5149`; OpenAPI/Swagger UI hanya
-diaktifkan pada Development.
+The HTTP launch profile uses `http://localhost:5149`.
 
-## Menjalankan frontend
+The existing migration can be applied when an initialized database is needed:
 
 ```powershell
-Set-Location .\inventory-frontend
+dotnet ef database update --project .\UTS_IF133_1003240034.Api
+```
+
+The API does not automatically migrate or seed the database during startup.
+
+## Frontend setup and run
+
+From `inventory-frontend`:
+
+```powershell
 npm install
 npm start
 ```
 
-Buka `http://localhost:4200/login`. Development server memakai
-[`proxy.conf.json`](inventory-frontend/proxy.conf.json) dari konfigurasi
-`serve` di `angular.json`; request relatif `/api/...` diteruskan ke
-`http://localhost:5149`. Proxy ini khusus development, bukan konfigurasi
-deployment production. Tidak ada kebijakan CORS luas yang diaktifkan backend.
+Open `http://localhost:4200/login`. The development proxy forwards `/api/**`
+to `http://localhost:5149`.
 
-## API contract
+## Tests
 
-Semua endpoint `ProductsController` memerlukan header
-`Authorization: Bearer <accessToken>`. Login bersifat anonymous.
-
-### Authentication
-
-| Method dan route | Request | Sukses | Kegagalan |
-|---|---|---|---|
-| `POST /api/Auth/login` | `{ "username": "...", "password": "..." }` | `200 OK`, JSON `tokenType`, `accessToken`, `expiresAtUtc` | `400 Bad Request` untuk request tidak valid; `401 Unauthorized` untuk kredensial salah; `500` untuk error tak terduga |
-
-JWT berlaku 60 menit. Jangan menaruh token di repository atau log.
-
-### Products
-
-Create dan update menerima `code`, `name`, `price`, `stock`, dan `isActive`.
-`code` wajib dan maksimal 20 karakter; `name` wajib dan maksimal 100
-karakter; `price` harus lebih dari 0; `stock` harus minimal 0. `Code` unik.
-Response `ProductReadDto` berisi `id`, `code`, `name`, `price`, `stock`, dan
-`isActive`. Frontend mengirim `isActive` (default form Create adalah `true`).
-
-| Method dan route | Hasil utama | Status penting |
-|---|---|---|
-| `GET /api/Products` | Daftar `ProductReadDto` | `200`, `401`, `500` |
-| `GET /api/Products/{id}` | Satu produk | `200`, `401`, `404`, `500` |
-| `POST /api/Products` | Membuat produk | `201`, `400`, `401`, `409`, `500` |
-| `PUT /api/Products/{id}` | Memperbarui produk | `204`, `400`, `401`, `404`, `409`, `500` |
-| `DELETE /api/Products/{id}` | Menghapus produk | `204`, `401`, `404`, `500` |
-
-## Authentication dan authorization flow
-
-1. User mengirim username/password ke `POST /api/Auth/login`.
-2. API memverifikasi password dengan `PasswordHasher<object>`. Login valid
-   menerima JWT Bearer; login gagal menerima respons generik `401`.
-3. Angular menyimpan token **hanya di memory** dan interceptor menambahkan
-   Bearer header pada request `/api/Products`.
-4. Route guard melindungi `/products`; API juga melindungi seluruh endpoint
-   Products. Respons API `401` atau token kedaluwarsa menghapus sesi frontend
-   dan mengarahkan user ke `/login`.
-5. Logout menghapus token dari memory browser.
-
-## Testing
-
-Jalankan backend integration tests dari root:
+From the repository root:
 
 ```powershell
-dotnet test .\UTS_IF133_1003240034.Api.Tests\UTS_IF133_1003240034.Api.Tests.csproj
+dotnet test UTS_IF133_1003240034.slnx
 ```
 
-Jalankan Angular unit tests:
+From `inventory-frontend`:
 
 ```powershell
-Set-Location .\inventory-frontend
 npm test -- --watch=false
 ```
 
-Backend integration tests menggunakan kredensial sintetis dan SQLite in-memory,
-terpisah dari User Secrets serta `inventory.db` lokal.
+Verified baseline:
 
-Hasil yang sudah diverifikasi untuk versi proyek ini:
+- Backend: 10/10 tests passed
+- Frontend: 64/64 tests passed
 
-- Backend integration tests: **4/4 passed**.
-- Angular unit tests: **30/30 passed**.
-- Pengujian browser yang dilaporkan untuk CRUD dan login: berhasil.
+## Build and publish
 
-## Known issues dan limitations
+Backend build:
 
-- Authentication memakai satu akun demonstrasi; belum ada ASP.NET Core Identity
-  database, registrasi, role, atau multi-user management.
-- Token hanya disimpan di memory, sehingga refresh browser meminta login ulang.
-  Logout menghapus salinan di browser, tetapi tidak mencabut token yang sudah
-  diterbitkan sebelum masa berlaku berakhir. Belum ada refresh/revocation flow.
-- XSS pada origin frontend berpotensi mengakses token selama sesi aktif.
-- Proxy hanya untuk development. Deployment terpisah frontend/API masih
-  memerlukan HTTPS, secret management, dan konfigurasi origin/CORS yang
-  dibatasi sesuai domain deployment.
-- SQLite adalah database lokal; backup, strategi deployment, dan concurrency
-  production belum dikonfigurasi.
+```powershell
+dotnet build UTS_IF133_1003240034.slnx
+```
 
-## Next milestone menuju UAS
+Backend Release publish:
 
-- Tentukan kebutuhan multi-user dan lifecycle token; implementasikan refresh,
-  revocation, rate limiting, dan kontrol akses bila dibutuhkan.
-- Siapkan deployment HTTPS, secret manager, CORS allowlist, serta backup dan
-  pemulihan database.
-- Tambahkan CI untuk backend/frontend build dan tests serta browser E2E yang
-  berjalan di environment terisolasi.
+```powershell
+dotnet publish .\UTS_IF133_1003240034.Api\UTS_IF133_1003240034.Api.csproj --configuration Release --output <PUBLISH_DIRECTORY>
+```
+
+Frontend production build:
+
+```powershell
+Set-Location .\inventory-frontend
+npm run build
+```
+
+Verified baseline:
+
+- Backend Release publish passed
+- Frontend production build passed
+- Published API smoke test passed
+
+Publishing does not prove production deployment or runtime hosting works.
+
+## Security considerations
+
+- JWT is stored only in Angular memory.
+- Authentication routes are anonymous; product routes require a valid JWT.
+- Login failure responses are generic.
+- The JWT signing key and password hash are external configuration.
+- HTTPS and a bounded CORS policy are required for separate-origin production
+  hosting.
+- No refresh-token or revocation flow is implemented.
+- A browser XSS vulnerability could expose an in-memory token.
+
+## Known limitations
+
+- Single demo account; no multi-user registration or role management.
+- Refreshing the browser requires login again.
+- No refresh-token or server-side revocation flow.
+- SQLite is local-file persistence; backup and production concurrency require
+  a deployment-specific strategy.
+- The development proxy is not a production routing solution.
+- No production CORS policy is configured.
+- Production deployment and hosting were not verified.
+
+## Detailed documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [API contract](docs/API_CONTRACT.md)
+- [Test matrix](docs/TEST_MATRIX.md)
+- [Defect report](docs/DEFECT_REPORT.md)
+- [Individual contribution](docs/INDIVIDUAL_CONTRIBUTION.md)
+- [Deployment](docs/DEPLOYMENT.md)

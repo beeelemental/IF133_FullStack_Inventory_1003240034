@@ -11,6 +11,10 @@ export class ProductService {
     return this.http.get<Product[]>('/api/Products');
   }
 
+  getProduct(id: number): Observable<Product> {
+    return this.http.get<Product>(`/api/Products/${id}`);
+  }
+
   createProduct(product: ProductWriteRequest): Observable<Product> {
     return this.http.post<Product>('/api/Products', product);
   }

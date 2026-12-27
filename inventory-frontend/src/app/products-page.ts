@@ -75,6 +75,14 @@ export class ProductsPage implements OnInit {
     this.formMode.set('create');
   }
 
+  protected navigateToCreate(): void {
+    void this.router.navigateByUrl('/products/new');
+  }
+
+  protected navigateToDetail(id: number): void {
+    void this.router.navigateByUrl(`/products/${id}`);
+  }
+
   protected openEditForm(product: Product): void {
     this.productForm.reset({
       code: product.code,

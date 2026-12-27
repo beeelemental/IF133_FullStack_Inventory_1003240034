@@ -253,7 +253,7 @@
       <div class="panel-actions">
         <span class="api-label"><span class="status-dot"></span> Data API</span>
         @if (formMode() === null) {
-          <button class="add-button" type="button" (click)="openCreateForm()">
+          <button class="add-button" type="button" (click)="navigateToCreate()">
             <span aria-hidden="true">+</span>
             Tambah Produk
           </button>
@@ -313,6 +313,14 @@
                 </td>
                 <td>
                   <div class="row-actions">
+                    <button
+                      class="detail-button"
+                      type="button"
+                      [attr.aria-label]="'Detail ' + product.name"
+                      (click)="navigateToDetail(product.id)"
+                    >
+                      Detail
+                    </button>
                     <button
                       class="edit-button"
                       type="button"

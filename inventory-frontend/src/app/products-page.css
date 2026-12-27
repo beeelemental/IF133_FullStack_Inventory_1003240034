@@ -263,6 +263,7 @@ h1 {
 .submit-button,
 .add-button,
 .logout-button,
+.detail-button,
 .edit-button,
 .delete-row-button,
 .delete-button {
@@ -284,6 +285,11 @@ h1 {
   border-color: #d6e0db;
   background: #fff;
   color: #4c6259;
+}
+.detail-button {
+  border-color: #d6e0db;
+  background: #fff;
+  color: #176b58;
 }
 .edit-button {
   border-color: #d6e0db;
@@ -339,6 +345,7 @@ h1 {
 .submit-button:focus-visible,
 .add-button:focus-visible,
 .logout-button:focus-visible,
+.detail-button:focus-visible,
 .edit-button:focus-visible,
 .delete-row-button:focus-visible,
 .delete-button:focus-visible,

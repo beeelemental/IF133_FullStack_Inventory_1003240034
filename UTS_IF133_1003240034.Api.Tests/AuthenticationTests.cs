@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using UTS_IF133_1003240034.Api.Data;
 using UTS_IF133_1003240034.Api.Dtos;
+using UTS_IF133_1003240034.Api.Entities;
 using Microsoft.AspNetCore.Identity;
 using Xunit;
 
@@ -89,10 +90,136 @@ public sealed class AuthenticationTests : IClassFixture<AuthenticationApiFactory
         Assert.Equal(HttpStatusCode.OK, productsResponse.StatusCode);
     }
 
+    [Fact]
+    public async Task AuthenticatedGetForNonexistentProductReturnsNotFound()
+    {
+        using var client = CreateClient();
+        using var loginResponse = await client.PostAsJsonAsync(
+            "/api/Auth/login",
+            new LoginRequestDto
+            {
+                Username = _factory.Username,
+                Password = _factory.Password
+            });
+
+        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        var login = await loginResponse.Content.ReadFromJsonAsync<LoginResponseDto>();
+        Assert.NotNull(login);
+
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue(login.TokenType, login.AccessToken);
+
+        using var response = await client.GetAsync(
+            $"/api/Products/{int.MaxValue}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UnauthenticatedGetForNonexistentProductReturnsUnauthorized()
+    {
+        using var client = CreateClient();
+
+        using var response = await client.GetAsync(
+            $"/api/Products/{int.MaxValue}");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("", "1", "0")]
+    [InlineData("Valid product", "-1", "0")]
+    [InlineData("Valid product", "1", "-1")]
+    public async Task InvalidProductInputReturnsBadRequestAndDoesNotPersist(
+        string name,
+        string price,
+        string stock)
+    {
+        using var client = CreateClient();
+        await AuthenticateAsync(client);
+        var countBefore = await CountProductsAsync();
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/Products",
+            new CreateProductDto
+            {
+                Code = $"INV-{Guid.NewGuid():N}"[..20],
+                Name = name,
+                Price = decimal.Parse(price),
+                Stock = int.Parse(stock)
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(countBefore, await CountProductsAsync());
+    }
+
+    [Fact]
+    public async Task DuplicateProductCodeReturnsConflictAndDoesNotPersist()
+    {
+        using var client = CreateClient();
+        var code = $"DUP-{Guid.NewGuid():N}"[..20];
+        await SeedProductAsync(code);
+        var countBefore = await CountProductsAsync();
+        await AuthenticateAsync(client);
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/Products",
+            new CreateProductDto
+            {
+                Code = code,
+                Name = "Duplicate product",
+                Price = 1,
+                Stock = 0
+            });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(countBefore, await CountProductsAsync());
+    }
+
     private HttpClient CreateClient()
     {
         _factory.EnsureDatabaseCreatedAsync().GetAwaiter().GetResult();
         return _factory.CreateClient();
+    }
+
+    private async Task AuthenticateAsync(HttpClient client)
+    {
+        using var loginResponse = await client.PostAsJsonAsync(
+            "/api/Auth/login",
+            new LoginRequestDto
+            {
+                Username = _factory.Username,
+                Password = _factory.Password
+            });
+
+        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        var login = await loginResponse.Content.ReadFromJsonAsync<LoginResponseDto>();
+        Assert.NotNull(login);
+
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue(login.TokenType, login.AccessToken);
+    }
+
+    private async Task<int> CountProductsAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await dbContext.Products.CountAsync();
+    }
+
+    private async Task SeedProductAsync(string code)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        dbContext.Products.Add(new Product
+        {
+            Code = code,
+            Name = "Existing product",
+            Price = 1,
+            Stock = 0,
+            IsActive = true
+        });
+        await dbContext.SaveChangesAsync();
     }
 }
 
